@@ -6,6 +6,7 @@ import { Schibsted_Grotesk, Martian_Mono, Geist } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import LightRays from "../components/LightRays";
+import Navbar from "@/components/Navbar";
 
 const geist = Geist({
   subsets: ["latin"],
@@ -45,6 +46,7 @@ export default function RootLayout({
       )}
     >
       <body className="relative min-h-screen w-full overflow-x-hidden bg-[#030708] text-white">
+        <Navbar />
         {/* Background Effects */}
         <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
           <LightRays

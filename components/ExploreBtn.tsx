@@ -1,4 +1,5 @@
 "use client";
+
 const ExploreBtn = () => {
   return (
     <div className="mt-10 flex w-full flex-col items-center justify-center gap-4 sm:w-auto sm:flex-row">
