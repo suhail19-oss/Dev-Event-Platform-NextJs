@@ -1,33 +1,7 @@
 import Link from "next/link";
 import EventCard from "@/components/EventCard";
 import ExploreBtn from "@/components/ExploreBtn";
-
-const events = [
-  {
-    image: "/images/event1.png",
-    title: "Event 1",
-    slug: "event-1",
-    location: "location-1",
-    date: "Date-1",
-    time: "time-1",
-  },
-  {
-    image: "/images/event2.png",
-    title: "Event 2",
-    slug: "event-2",
-    location: "location-2",
-    date: "Date-2",
-    time: "time-2",
-  },
-  {
-    image: "/images/event3.png",
-    title: "Event 3",
-    slug: "event-3",
-    location: "location-3",
-    date: "Date-3",
-    time: "time-3",
-  },
-];
+import { events } from "@/lib/constants";
 
 const Page = () => {
   return (
@@ -155,7 +129,13 @@ const Page = () => {
         <ul className="grid list-none grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
           {events.map((event) => (
             <li key={event.image} className="h-full">
-              <EventCard title={event.title} image={event.image} />
+              <EventCard
+                title={event.title}
+                image={event.image}
+                location={event.location}
+                date={event.date}
+                time={event.time}
+              />
             </li>
           ))}
         </ul>
