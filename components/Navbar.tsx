@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import posthog from "posthog-js";
 import { useState } from "react";
 
 const navLinks = [
@@ -18,6 +19,24 @@ const Navbar = () => {
   const isActive = (href: string) => {
     if (href === "/") return pathname === "/";
     return pathname === href || pathname.startsWith(`${href}/`);
+  };
+
+  const trackNavigation = (href: string, source: string) => {
+    if (href === "/events") {
+      posthog.capture("event_catalogue_opened", { source });
+      posthog.logger.info("event catalogue opened", {
+        action: "event_catalogue_opened",
+        source,
+      });
+    }
+
+    if (href === "/create-event") {
+      posthog.capture("event_creation_started", { source });
+      posthog.logger.info("event creation started", {
+        action: "event_creation_started",
+        source,
+      });
+    }
   };
 
   return (
@@ -55,6 +74,7 @@ const Navbar = () => {
                 <Link
                   href={link.href}
                   aria-current={active ? "page" : undefined}
+                  onClick={() => trackNavigation(link.href, "desktop_navigation")}
                   className={`relative rounded-lg px-4 py-2 text-sm font-medium transition-all duration-300 ${
                     active
                       ? "bg-[#59deca]/10 text-[#59deca]"
@@ -72,6 +92,7 @@ const Navbar = () => {
         <div className="hidden md:block">
           <Link
             href="/create-event"
+            onClick={() => trackNavigation("/create-event", "desktop_cta")}
             className="group flex items-center gap-2 rounded-lg bg-[#59deca] px-5 py-2.5 text-sm font-semibold text-[#030708] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#7aead9] hover:shadow-lg hover:shadow-[#59deca]/10"
           >
             Host an Event
@@ -140,7 +161,10 @@ const Navbar = () => {
                   key={link.href}
                   href={link.href}
                   aria-current={active ? "page" : undefined}
-                  onClick={() => setMenuOpen(false)}
+                  onClick={() => {
+                    trackNavigation(link.href, "mobile_navigation");
+                    setMenuOpen(false);
+                  }}
                   className={`rounded-lg px-4 py-3 text-sm font-medium transition-colors ${
                     active
                       ? "bg-[#59deca]/10 text-[#59deca]"
@@ -154,7 +178,10 @@ const Navbar = () => {
 
             <Link
               href="/create-event"
-              onClick={() => setMenuOpen(false)}
+              onClick={() => {
+                trackNavigation("/create-event", "mobile_cta");
+                setMenuOpen(false);
+              }}
               className="mt-2 flex items-center justify-center gap-2 rounded-lg bg-[#59deca] px-5 py-3 text-sm font-semibold text-[#030708] transition-colors hover:bg-[#7aead9]"
             >
               Host an Event →

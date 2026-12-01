@@ -1,5 +1,8 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import posthog from "posthog-js";
 
 interface Props {
   title: string;
@@ -11,9 +14,21 @@ interface Props {
 }
 
 const EventCard = ({ title, image, slug, location, date, time }: Props) => {
+  const handleSelection = () => {
+    posthog.capture("event_selected", {
+      event_title: title,
+      source: "featured_event_card",
+    });
+    posthog.logger.info("featured event selected", {
+      action: "event_selected",
+      source: "featured_event_card",
+    });
+  };
+
   return (
     <Link
       href={slug ? `/events/${slug}` : "/events"}
+      onClick={handleSelection}
       className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-dark-100 transition-all duration-300 hover:-translate-y-1.5 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5"
     >
       {/* Event Poster */}
