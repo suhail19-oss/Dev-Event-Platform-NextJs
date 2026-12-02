@@ -110,7 +110,7 @@ const EventSchema = new Schema<IEvent>(
 );
 
 // Pre-save hook for slug generation and data normalization
-EventSchema.pre("save", function (next) {
+EventSchema.pre("save", function () {
   const event = this as IEvent;
 
   // Generate slug only if title changed or document is new
@@ -127,8 +127,6 @@ EventSchema.pre("save", function (next) {
   if (event.isModified("time")) {
     event.time = normalizeTime(event.time);
   }
-
-  next();
 });
 
 // Helper function to generate URL-friendly slug
@@ -165,19 +163,19 @@ function normalizeTime(timeString: string): string {
   const minutes = match[2];
   const period = match[4]?.toUpperCase();
 
-  if (period) {
-    // Convert 12-hour to 24-hour format
-    if (period === "PM" && hours !== 12) hours += 12;
-    if (period === "AM" && hours === 12) hours = 0;
-  }
-
   if (
-    hours < 0 ||
-    hours > 23 ||
+    (period && (hours < 1 || hours > 12)) ||
+    (!period && (hours < 0 || hours > 23)) ||
     parseInt(minutes) < 0 ||
     parseInt(minutes) > 59
   ) {
     throw new Error("Invalid time values");
+  }
+
+  if (period) {
+    // Convert 12-hour to 24-hour format
+    if (period === "PM" && hours !== 12) hours += 12;
+    if (period === "AM" && hours === 12) hours = 0;
   }
 
   return `${hours.toString().padStart(2, "0")}:${minutes}`;
