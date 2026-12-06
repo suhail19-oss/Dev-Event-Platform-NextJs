@@ -14,7 +14,7 @@ declare global {
 // Keep the connection and pending connection across Next.js development reloads.
 const cached = global.mongoose ?? (global.mongoose = { conn: null, promise: null });
 
-export async function connectToDatabase(): Promise<typeof mongoose> {
+export async function connectDB(): Promise<typeof mongoose> {
   if (cached.conn) {
     return cached.conn;
   }
@@ -38,3 +38,5 @@ export async function connectToDatabase(): Promise<typeof mongoose> {
 
   return cached.conn;
 }
+
+export const connectToDatabase = connectDB;

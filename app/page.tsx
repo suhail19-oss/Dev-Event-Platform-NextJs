@@ -1,7 +1,68 @@
+import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import EventCard from "@/components/EventCard";
 import ExploreBtn from "@/components/ExploreBtn";
-import { events } from "@/lib/constants";
+import { connectDB } from "@/lib/mongodb";
+import Event from "@/database/event.model";
+
+async function FeaturedEvents() {
+  await connection();
+  await connectDB();
+
+  const events = await Event.find()
+    .select("slug title image location date time")
+    .sort({ createdAt: -1 })
+    .lean();
+
+  return (
+    <ul className="grid list-none grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+      {events.length > 0 ? (
+        events.map((event) => (
+          <li key={event._id.toString()} className="h-full">
+            <EventCard
+              title={event.title}
+              slug={event.slug}
+              image={event.image}
+              location={event.location}
+              date={event.date}
+              time={event.time}
+            />
+          </li>
+        ))
+      ) : (
+        <li className="col-span-full text-sm text-muted-foreground">
+          No events are available yet.
+        </li>
+      )}
+    </ul>
+  );
+}
+
+function FeaturedEventsFallback() {
+  return (
+    <ul
+      aria-label="Loading featured events"
+      aria-busy="true"
+      className="grid list-none grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8"
+    >
+      {Array.from({ length: 3 }, (_, index) => (
+        <li
+          key={index}
+          aria-hidden="true"
+          className="overflow-hidden rounded-2xl border border-white/10 bg-dark-100"
+        >
+          <div className="aspect-[16/10] animate-pulse bg-white/[0.05]" />
+          <div className="space-y-4 p-5">
+            <div className="h-6 w-3/4 animate-pulse rounded bg-white/[0.05]" />
+            <div className="h-4 w-1/2 animate-pulse rounded bg-white/[0.05]" />
+            <div className="h-4 w-2/3 animate-pulse rounded bg-white/[0.05]" />
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 const Page = () => {
   return (
@@ -82,7 +143,7 @@ const Page = () => {
               <span className="h-px w-8 bg-primary" />
 
               <span className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
-                Discover What's Next
+                Discover What&apos;s Next
               </span>
             </div>
 
@@ -126,19 +187,9 @@ const Page = () => {
         </div>
 
         {/* Events Grid */}
-        <ul className="grid list-none grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
-          {events.map((event) => (
-            <li key={event.image} className="h-full">
-              <EventCard
-                title={event.title}
-                image={event.image}
-                location={event.location}
-                date={event.date}
-                time={event.time}
-              />
-            </li>
-          ))}
-        </ul>
+        <Suspense fallback={<FeaturedEventsFallback />}>
+          <FeaturedEvents />
+        </Suspense>
       </section>
     </div>
   );
