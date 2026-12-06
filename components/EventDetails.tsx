@@ -17,6 +17,10 @@ import {
 } from "lucide-react";
 import { use, useEffect, useState, type FormEvent } from "react";
 import EventCard from "@/components/EventCard";
+import {
+  getSimilarEventsBySlug,
+  type SimilarEvent,
+} from "@/lib/actions/event.actions";
 
 type EventDetailsData = {
   title: string;
@@ -34,11 +38,6 @@ type EventDetailsData = {
   organizer: string;
   tags: string[];
 };
-
-type SimilarEvent = Pick<
-  EventDetailsData,
-  "slug" | "title" | "image" | "location" | "date" | "time"
->;
 
 type EventLoadState =
   | { status: "loading" }
@@ -87,22 +86,6 @@ function isEventResponse(
   value: unknown,
 ): value is { event: EventDetailsData } {
   return isRecord(value) && isEventDetails(value.event);
-}
-
-function isSimilarEventsResponse(
-  value: unknown,
-): value is { events: SimilarEvent[] } {
-  return (
-    isRecord(value) &&
-    Array.isArray(value.events) &&
-    value.events.every(
-      (event) =>
-        isRecord(event) &&
-        ["slug", "title", "image", "location", "date", "time"].every(
-          (field) => typeof event[field] === "string",
-        ),
-    )
-  );
 }
 
 function EventDetailSkeleton() {
@@ -498,24 +481,14 @@ export default function EventDetails({ params }: EventDetailsProps) {
         setState({ status: "ready", event: payload.event });
 
         try {
-          const similarResponse = await fetch(
-            `/api/events/${encodeURIComponent(slug)}/similar`,
-            { signal: controller.signal },
-          );
-          if (!similarResponse.ok) {
-            throw new Error(
-              `Similar events request failed with status ${similarResponse.status}`,
-            );
-          }
-
-          const similarPayload: unknown = await similarResponse.json();
-          if (!isSimilarEventsResponse(similarPayload)) {
-            throw new Error("The similar events API returned an invalid response");
+          const events = await getSimilarEventsBySlug(slug);
+          if (controller.signal.aborted) {
+            return;
           }
 
           setSimilarResult({
             slug,
-            events: similarPayload.events,
+            events,
             loading: false,
           });
         } catch (error) {
