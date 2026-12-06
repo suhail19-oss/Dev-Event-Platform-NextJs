@@ -27,7 +27,7 @@ const EventCard = ({ title, image, slug, location, date, time }: Props) => {
 
   return (
     <Link
-      href={slug ? `/events/${slug}` : "/events"}
+      href={slug ? `/event/${slug}` : "/#events"}
       onClick={handleSelection}
       className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-dark-100 transition-all duration-300 hover:-translate-y-1.5 hover:border-primary/40 hover:shadow-xl hover:shadow-primary/5"
     >

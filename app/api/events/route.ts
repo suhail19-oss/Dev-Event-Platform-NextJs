@@ -40,26 +40,65 @@ function configureCloudinary(): void {
     throw new Error("CLOUDINARY_URL is not configured");
   }
 
-  const config = cloudinary.config();
+  const config = cloudinary.config(true);
   if (!config.cloud_name || !config.api_key || !config.api_secret) {
     throw new Error("CLOUDINARY_URL is invalid or incomplete");
   }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function getCloudinaryErrorDetails(error: unknown) {
+  const outerError = isRecord(error) ? error : {};
+  const details = isRecord(outerError.error) ? outerError.error : outerError;
+  const configured = cloudinary.config();
+  let message =
+    typeof details.message === "string"
+      ? details.message
+      : "Cloudinary returned an unknown upload error";
+
+  for (const secret of [
+    process.env.CLOUDINARY_URL,
+    configured.api_key,
+    configured.api_secret,
+  ]) {
+    if (secret) {
+      message = message.split(secret).join("[redacted]");
+    }
+  }
+
+  return {
+    name: typeof details.name === "string" ? details.name : "CloudinaryError",
+    message,
+    httpStatus:
+      typeof details.http_code === "number" ? details.http_code : undefined,
+    requestId:
+      typeof details.request_id === "string" ? details.request_id : undefined,
+  };
+}
+
 async function uploadImage(file: File): Promise<UploadApiResponse> {
   const buffer = Buffer.from(await file.arrayBuffer());
+  if (buffer.byteLength === 0) {
+    throw new Error("The uploaded image is empty");
+  }
 
   return new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
       { resource_type: "image", folder: "DevEvent" },
       (error, result) => {
         if (error) {
-          reject(error);
+          const outerError: Record<string, unknown> = isRecord(error)
+            ? error
+            : {};
+          reject(isRecord(outerError.error) ? outerError.error : error);
           return;
         }
 
-        if (!result) {
-          reject(new Error("Cloudinary did not return an upload result"));
+        if (!result?.secure_url || !result.public_id) {
+          reject(new Error("Cloudinary returned an incomplete upload result"));
           return;
         }
 
@@ -67,6 +106,7 @@ async function uploadImage(file: File): Promise<UploadApiResponse> {
       },
     );
 
+    stream.once("error", reject);
     stream.end(buffer);
   });
 }
@@ -161,7 +201,11 @@ export async function POST(req: NextRequest) {
   try {
     uploadResult = await uploadImage(imageFile);
   } catch (error) {
-    console.error("Event image upload failed:", error);
+    console.error("Event image upload failed:", {
+      ...getCloudinaryErrorDetails(error),
+      mimeType: imageFile.type,
+      sizeBytes: imageFile.size,
+    });
     return NextResponse.json(
       { message: "Failed to upload event image" },
       { status: 502 },
