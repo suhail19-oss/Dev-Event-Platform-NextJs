@@ -1,36 +1,96 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# DevEvent
 
-## Getting Started
+DevEvent is an event discovery and hosting application built with Next.js App
+Router, TypeScript, Tailwind CSS v4, Mongoose, and MongoDB. Event poster images
+are uploaded to Cloudinary.
 
-First, run the development server:
+## Features
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- Discover events on the homepage and the full `/events` listing.
+- Open event details at `/event/[slug]`.
+- Create an event at `/create-event`; the new event is saved and its detail
+  page opens from the success dialog.
+- Reserve a spot for an event using an email address.
+- View related events selected by shared tags.
+- Optional browser analytics with PostHog.
+
+## Requirements
+
+- Node.js 20.9 or later
+- npm
+- MongoDB Atlas or another MongoDB deployment
+- A Cloudinary account for event image uploads
+
+## Setup
+
+1. Install dependencies:
+
+   ```bash
+   npm install
+   ```
+
+2. Copy `.env.example` to `.env` and set your values:
+
+   ```env
+   MONGODB_URI=mongodb+srv://<username>:<password>@<cluster>/<database>
+   CLOUDINARY_URL=cloudinary://<api_key>:<api_secret>@<cloud_name>
+   NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN=<posthog-project-token>
+   NEXT_PUBLIC_POSTHOG_HOST=https://us.i.posthog.com
+   ```
+
+   Use your own credentials and URL-encode special characters in MongoDB
+   passwords. Keep `.env` local; environment files are excluded by `.gitignore`.
+   In development, the client instrumentation expects both PostHog variables.
+
+3. Start the development server:
+
+   ```bash
+   npm run dev
+   ```
+
+   Open [http://localhost:3000](http://localhost:3000).
+
+## Creating an event
+
+Open `/create-event` and complete the form. The event is submitted as
+`multipart/form-data` to `POST /api/events`. The image is uploaded to Cloudinary;
+the returned secure URL and event details are stored in MongoDB. The homepage
+and `/events` list database events newest first, six at a time, with a
+“Load 6 more” control. Selecting an event opens `/event/[slug]`.
+
+The event form requires a title, description, overview, image, venue, location,
+date, time, format (`online`, `offline`, or `hybrid`), audience, organizer, at
+least one agenda item, and at least one tag.
+
+## API routes
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| `GET` | `/api/events` | List events; pass `?page=2` (and later page numbers) to fetch another six |
+| `POST` | `/api/events` | Create an event with multipart form data and image |
+| `GET` | `/api/events/[slug]` | Fetch event details |
+| `POST` | `/api/events/[slug]/bookings` | Book an event with a JSON email |
+
+Example booking request:
+
+```http
+POST /api/events/nextjs-meetup/bookings
+Content-Type: application/json
+
+{"email":"attendee@example.com"}
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The same email can book an event once. Bookings are stored using the existing
+Mongoose Booking model.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Checks and production
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run lint
+npx tsc --noEmit
+npm run build
+npm run start
+```
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The homepage's featured events are cached for performance. Creating an event
+invalidates that cache so newly published events can appear on the next visit.

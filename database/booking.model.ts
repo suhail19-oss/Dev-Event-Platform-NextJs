@@ -43,29 +43,16 @@ BookingSchema.pre("save", async function () {
 
   // Only validate eventId if it's new or modified
   if (booking.isModified("eventId") || booking.isNew) {
-    let eventExists;
-    try {
-      eventExists = await Event.findById(booking.eventId).select("_id");
-    } catch {
-      const validationError = new Error(
-        "Invalid events ID format or database error",
-      );
-      validationError.name = "ValidationError";
-      throw validationError;
-    }
+    const eventExists = await Event.exists({ _id: booking.eventId });
 
     if (!eventExists) {
-      const error = new Error(
+      booking.invalidate(
+        "eventId",
         `Event with ID ${booking.eventId} does not exist`,
       );
-      error.name = "ValidationError";
-      throw error;
     }
   }
 });
-
-// Create index on eventId for faster queries
-BookingSchema.index({ eventId: 1 });
 
 // Create compound index for common queries (events bookings by date)
 BookingSchema.index({ eventId: 1, createdAt: -1 });

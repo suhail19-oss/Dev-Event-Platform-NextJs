@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { Suspense } from "react";
 
 import { Schibsted_Grotesk, Martian_Mono, Geist } from "next/font/google";
 
@@ -47,7 +48,23 @@ export default function RootLayout({
       )}
     >
       <body className="relative min-h-screen w-full overflow-x-hidden bg-[#030708] text-white">
-        <Navbar />
+        <Suspense
+          fallback={
+            <header
+              aria-hidden="true"
+              className="sticky top-0 z-50 w-full border-b border-white/[0.08] bg-[#030708]/80 backdrop-blur-xl"
+            >
+              <nav className="mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
+                <div className="h-10 w-32 animate-pulse rounded-xl bg-white/[0.05]" />
+                <div className="hidden h-9 w-64 animate-pulse rounded-lg bg-white/[0.05] md:block" />
+                <div className="hidden h-10 w-32 animate-pulse rounded-lg bg-primary/20 md:block" />
+                <div className="h-10 w-10 animate-pulse rounded-lg bg-white/[0.05] md:hidden" />
+              </nav>
+            </header>
+          }
+        >
+          <Navbar />
+        </Suspense>
         {/* Background Effects */}
         <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
           <LightRays
@@ -56,24 +73,13 @@ export default function RootLayout({
             raysSpeed={0.5}
             lightSpread={0.9}
             rayLength={1.4}
-            glow={0.6}
-            haze={0.25}
             followMouse={true}
             mouseInfluence={0.02}
-            rayDensity={1}
-            tilt={0}
-            raySharpness={0.35}
-            atmosphere={1}
-            intensity={1}
             fadeDistance={1}
             saturation={1}
             noiseAmount={0}
             distortion={0.01}
             pulsating={false}
-            cursorShadow
-            clickPulse
-            intro
-            lightMode={false}
           />
         </div>
 

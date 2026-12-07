@@ -1,41 +1,26 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { connection } from "next/server";
-import EventCard from "@/components/EventCard";
+import { cacheLife, cacheTag } from "next/cache";
+import PaginatedEventGrid from "@/components/PaginatedEventGrid";
 import ExploreBtn from "@/components/ExploreBtn";
-import { connectDB } from "@/lib/mongodb";
-import Event from "@/database/event.model";
+import { getEventsPage } from "@/lib/event-pagination";
 
 async function FeaturedEvents() {
-  await connection();
-  await connectDB();
-
-  const events = await Event.find()
-    .select("slug title image location date time")
-    .sort({ createdAt: -1 })
-    .lean();
+  "use cache";
+  cacheLife("hours");
+  cacheTag("events");
+  const { events, hasMore } = await getEventsPage(1);
 
   return (
-    <ul className="grid list-none grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+    <>
       {events.length > 0 ? (
-        events.map((event) => (
-          <li key={event._id.toString()} className="h-full">
-            <EventCard
-              title={event.title}
-              slug={event.slug}
-              image={event.image}
-              location={event.location}
-              date={event.date}
-              time={event.time}
-            />
-          </li>
-        ))
+        <PaginatedEventGrid initialEvents={events} initialHasMore={hasMore} />
       ) : (
-        <li className="col-span-full text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           No events are available yet.
-        </li>
+        </p>
       )}
-    </ul>
+    </>
   );
 }
 

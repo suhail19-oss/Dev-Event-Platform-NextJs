@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import mongoose from "mongoose";
 import { v2 as cloudinary } from "cloudinary";
 import type { UploadApiResponse } from "cloudinary";
 import { connectDB } from "@/lib/mongodb";
+import { getEventsPage } from "@/lib/event-pagination";
 import Event from "@/database/event.model";
 
 function getRequiredText(formData: FormData, field: string): string {
@@ -212,19 +214,12 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  let createdEvent;
   try {
-    const createdEvent = await Event.create({
+    createdEvent = await Event.create({
       ...eventData,
       image: uploadResult.secure_url,
     });
-
-    return NextResponse.json(
-      {
-        message: "Event created successfully",
-        event: createdEvent,
-      },
-      { status: 201 },
-    );
   } catch (error) {
     try {
       await cloudinary.uploader.destroy(uploadResult.public_id, {
@@ -264,15 +259,61 @@ export async function POST(req: NextRequest) {
       { status: 500 },
     );
   }
+
+  revalidateTag("events", { expire: 0 });
+
+  return NextResponse.json(
+    {
+      message: "Event created successfully",
+      event: createdEvent,
+    },
+    { status: 201 },
+  );
 }
 
-export async function GET() {
-  try{
-    await connectDB();
-    const events=await Event.find().sort({createdAt:-1});
-    return NextResponse.json({message:'Events fetched successfully',events},{status:200})
+export async function GET(req: NextRequest) {
+  const pageParam = req.nextUrl.searchParams.get("page");
+
+  if (pageParam !== null) {
+    if (!/^[1-9]\d*$/.test(pageParam)) {
+      return NextResponse.json(
+        { message: "Page must be a positive integer" },
+        { status: 400 },
+      );
+    }
+
+    const page = Number(pageParam);
+    if (!Number.isSafeInteger(page)) {
+      return NextResponse.json(
+        { message: "Page must be a positive safe integer" },
+        { status: 400 },
+      );
+    }
+
+    try {
+      const eventsPage = await getEventsPage(page);
+      return NextResponse.json(eventsPage, { status: 200 });
+    } catch (error) {
+      console.error("Paginated events fetch failed:", error);
+      return NextResponse.json(
+        { message: "Failed to fetch events" },
+        { status: 500 },
+      );
+    }
   }
-  catch(e){
-    return NextResponse.json({message:'Event fetching failed',error:e},{status:500})
+
+  try {
+    await connectDB();
+    const events = await Event.find().sort({ createdAt: -1 });
+    return NextResponse.json(
+      { message: "Events fetched successfully", events },
+      { status: 200 },
+    );
+  } catch (error) {
+    console.error("Events fetch failed:", error);
+    return NextResponse.json(
+      { message: "Failed to fetch events" },
+      { status: 500 },
+    );
   }
 }

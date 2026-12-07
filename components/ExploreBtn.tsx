@@ -1,6 +1,7 @@
 "use client";
 
 import posthog from "posthog-js";
+import Link from "next/link";
 
 const ExploreBtn = () => {
   const handleExplore = () => {
@@ -24,12 +25,12 @@ const ExploreBtn = () => {
         </span>
       </a>
 
-      <a
-        href="#about"
+      <Link
+        href="/events"
         className="flex w-full items-center justify-center rounded-xl border border-white/15 bg-white/[0.04] px-8 py-4 text-sm font-semibold text-white transition-all duration-300 hover:-translate-y-1 hover:border-white/30 hover:bg-white/10 sm:w-auto"
       >
         Learn More
-      </a>
+      </Link>
     </div>
   );
 };

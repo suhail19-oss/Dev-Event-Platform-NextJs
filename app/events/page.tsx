@@ -1,18 +1,12 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
-import EventCard from "@/components/EventCard";
-import { connectDB } from "@/lib/mongodb";
-import Event from "@/database/event.model";
+import PaginatedEventGrid from "@/components/PaginatedEventGrid";
+import { getEventsPage } from "@/lib/event-pagination";
 
 async function EventsList() {
   await connection();
-  await connectDB();
-
-  const events = await Event.find()
-    .select("slug title image location date time")
-    .sort({ createdAt: -1 })
-    .lean();
+  const { events, hasMore } = await getEventsPage(1);
 
   if (events.length === 0) {
     return (
@@ -31,22 +25,7 @@ async function EventsList() {
     );
   }
 
-  return (
-    <ul className="grid list-none grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
-      {events.map((event) => (
-        <li key={event._id.toString()} className="h-full">
-          <EventCard
-            slug={event.slug}
-            title={event.title}
-            image={event.image}
-            location={event.location}
-            date={event.date}
-            time={event.time}
-          />
-        </li>
-      ))}
-    </ul>
-  );
+  return <PaginatedEventGrid initialEvents={events} initialHasMore={hasMore} />;
 }
 
 function EventsListFallback() {
