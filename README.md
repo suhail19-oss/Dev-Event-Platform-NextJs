@@ -1,5 +1,7 @@
 # DevEvent
 
+🔗 **Live Demo:** [DevEvent Platform](https://dev-event-platform-omega.vercel.app/)
+
 DevEvent is an event discovery and hosting application built with Next.js App
 Router, TypeScript, Tailwind CSS v4, Mongoose, and MongoDB. Event poster images
 are uploaded to Cloudinary.
